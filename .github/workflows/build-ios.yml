@@ -1,0 +1,50 @@
+name: Build FullLegit iOS
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build static library
+        run: |
+          mkdir -p build/ios build/simulator build/include
+          cp FullLegit.h build/include/
+
+          xcrun --sdk iphoneos clang \
+            -arch arm64 \
+            -miphoneos-version-min=15.0 \
+            -c FullLegit.c -o build/ios/FullLegit.o
+
+          xcrun libtool -static \
+            -o build/ios/libFullLegit.a build/ios/FullLegit.o
+
+          xcrun --sdk iphonesimulator clang \
+            -arch arm64 \
+            -mios-simulator-version-min=15.0 \
+            -c FullLegit.c -o build/simulator/FullLegit.o
+
+          xcrun libtool -static \
+            -o build/simulator/libFullLegit.a \
+            build/simulator/FullLegit.o
+
+      - name: Create XCFramework
+        run: |
+          xcodebuild -create-xcframework \
+            -library build/ios/libFullLegit.a \
+            -headers build/include \
+            -library build/simulator/libFullLegit.a \
+            -headers build/include \
+            -output build/FullLegit.xcframework
+
+      - name: Upload library
+        uses: actions/upload-artifact@v4
+        with:
+          name: FullLegit-iOS-Native
+          path: build/FullLegit.xcframework

@@ -12,7 +12,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build static library
+      - name: Build static libraries
         run: |
           mkdir -p build/ios build/simulator build/include
           cp FullLegit.h build/include/
@@ -25,14 +25,24 @@ jobs:
           xcrun libtool -static \
             -o build/ios/libFullLegit.a build/ios/FullLegit.o
 
-          xcrun --sdk iphonesimulator clang \
-            -arch arm64 \
-            -mios-simulator-version-min=15.0 \
-            -c FullLegit.c -o build/simulator/FullLegit.o
+          for ARCH in arm64 x86_64; do
+            xcrun --sdk iphonesimulator clang \
+              -arch "$ARCH" \
+              -mios-simulator-version-min=15.0 \
+              -c FullLegit.c \
+              -o "build/simulator/FullLegit-$ARCH.o"
 
-          xcrun libtool -static \
-            -o build/simulator/libFullLegit.a \
-            build/simulator/FullLegit.o
+            xcrun libtool -static \
+              -o "build/simulator/libFullLegit-$ARCH.a" \
+              "build/simulator/FullLegit-$ARCH.o"
+          done
+
+          xcrun lipo -create \
+            build/simulator/libFullLegit-arm64.a \
+            build/simulator/libFullLegit-x86_64.a \
+            -output build/simulator/libFullLegit.a
+
+          xcrun lipo -info build/simulator/libFullLegit.a
 
       - name: Create XCFramework
         run: |
@@ -46,5 +56,5 @@ jobs:
       - name: Upload library
         uses: actions/upload-artifact@v4
         with:
-          name: FullLegit-iOS-Native
+          name: FullLegit-iOS-Native-v1.3
           path: build/FullLegit.xcframework

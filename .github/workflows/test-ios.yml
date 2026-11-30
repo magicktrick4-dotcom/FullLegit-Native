@@ -44,7 +44,7 @@ jobs:
 
           sleep 10
 
-          xcrun simctl io "$DEVICE" screenshot FullLegit-iOS.png
+          xcrun simctl io "$DEVICE" screenshot --display=1 FullLegit-iOS.png
 
       - name: Upload screenshot
         uses: actions/upload-artifact@v4
